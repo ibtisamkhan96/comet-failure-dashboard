@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comet: It Wasn't Just the Square Windows, It Was Metal Fatigue</title>
+<meta name="description" content="Animated forensic breakdown of the 1954 de Havilland Comet crashes: metal fatigue from cabin pressurisation cycles, cracks starting at square window corners where stress ran 2 to 3 times higher than calculated, and a fatigue test invalidated by cold-working. By Ibtisam Ahmed Khan.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700;800&display=swap');
+  :root{
+    --bg:#0a0e16; --card:#111826; --card2:#161f30; --border:#22304a;
+    --text:#eef3fa; --muted:#92a0b8; --steel:#8a97ad; --accent:#f5a623;
+    --danger:#ff5a52; --blueprint:#4cc2d6; --green:#3ee0a4;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'Fira Sans',system-ui,sans-serif;min-height:100vh;line-height:1.55;
+    background-image:
+      linear-gradient(rgba(76,194,214,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(76,194,214,.045) 1px,transparent 1px),
+      radial-gradient(ellipse 80% 50% at 50% -10%,rgba(245,166,35,.10),transparent);
+    background-size:30px 30px,30px 30px,100% 100%}
+  .wrap{max-width:1280px;margin:0 auto;padding:32px 24px 60px}
+  header{text-align:center;margin-bottom:8px}
+  .eyebrow{font-family:'Fira Code',monospace;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:12px}
+  h1{font-size:clamp(28px,4vw,46px);font-weight:800;letter-spacing:-1px;line-height:1.1;
+    background:linear-gradient(90deg,var(--blueprint) 5%,#fff 45%,var(--accent) 92%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{color:var(--muted);font-size:15px;margin-top:10px;max-width:820px;margin-left:auto;margin-right:auto}
+  .tabs{display:flex;gap:8px;justify-content:center;margin:28px 0;flex-wrap:wrap;position:sticky;top:0;z-index:10;
+    padding:12px 0;background:linear-gradient(180deg,var(--bg) 70%,transparent)}
+  .tab{display:inline-flex;align-items:center;gap:9px;padding:10px 20px;border-radius:99px;border:1px solid var(--border);
+    background:var(--card);color:var(--muted);cursor:pointer;font-size:14px;font-weight:600;font-family:inherit;
+    transition:background .2s,color .2s,border-color .2s,transform .2s}
+  .tab svg{width:17px;height:17px;flex-shrink:0}
+  .tab:hover{border-color:var(--accent);color:var(--text);transform:translateY(-2px)}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tab.active{background:linear-gradient(90deg,#b9760f,#235b6b);color:#fff;border-color:transparent;box-shadow:0 4px 20px rgba(245,166,35,.22)}
+  .panel{display:none;animation:fade .4s ease}
+  .panel.show{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+  .kpi:hover{transform:translateY(-4px);box-shadow:0 8px 30px rgba(0,0,0,.45)}
+  .kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--danger))}
+  .kpi .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-weight:600}
+  .kpi .val{font-size:30px;font-weight:800;font-family:'Fira Code',monospace;letter-spacing:-1px}
+  .kpi .delta{font-size:13px;margin-top:6px;font-weight:600;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .grid .full{grid-column:1/-1}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px;transition:border-color .3s}
+  .card:hover{border-color:#2e3f5e}
+  .card h3{font-size:16px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .card h3 svg{width:18px;height:18px;color:var(--accent)}
+  .card .note{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+  .chartbox{position:relative;height:340px}
+  .stage{position:relative;background:linear-gradient(180deg,#0c1422,#0a0f18);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+  .status{font-family:'Fira Code',monospace;font-size:12.5px;color:var(--muted)}
+  .controls{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .timeline{display:grid;gap:14px}
+  .tl{display:grid;grid-template-columns:130px 1fr;gap:18px;align-items:start;background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+  .tl .when{font-family:'Fira Code',monospace;font-weight:700;color:var(--accent);font-size:15px}
+  .tl.fail{border-color:rgba(255,90,82,.4)}
+  .tl.fail .when{color:var(--danger)}
+  .tl .ev{font-size:14.5px;color:var(--text);line-height:1.55}
+  .infobox{font-size:14px;line-height:1.85}
+  .infobox strong{color:#fff}
+  .myth{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+  @media(max-width:680px){.myth{grid-template-columns:1fr}}
+  .mcard{border-radius:14px;padding:20px;border:1px solid var(--border)}
+  .mcard.bad{background:rgba(255,90,82,.07);border-color:rgba(255,90,82,.35)}
+  .mcard.good{background:rgba(62,224,164,.07);border-color:rgba(62,224,164,.3)}
+  .mcard h4{font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-family:'Fira Code',monospace}
+  .mcard.bad h4{color:var(--danger)} .mcard.good h4{color:var(--green)}
+  .mcard p{font-size:14px;color:var(--muted);line-height:1.6}
+  footer{margin-top:36px;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plane" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5a1.5 1.5 0 0 1 3 0V9l8 5v2l-8-2.5V19l3 2v1l-4.5-1.2L7 22v-1l3-2v-5.5L2 16v-2l8-5V3.5Z"/></symbol>
+  <symbol id="i-cycle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 7M21 3v4h-4"/><path d="M21 12a9 9 0 0 1-15 6.7L3 17M3 21v-4h4"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13l4-3"/><path d="M4 18a9 9 0 1 1 16 0"/><circle cx="12" cy="13" r="1.6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4Z"/><path d="M4 10h16M4 15h16M10 4v16M15 4v16"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Engineering Failures, Decoded · No. 03</div>
+    <h1>Comet: It Wasn't Just the Square Windows</h1>
+    <div class="sub">The world's first jet airliner started falling out of the sky in 1954. The story everyone tells is "square windows". The real one is metal fatigue: every flight pressurised the cabin, and every cycle grew a tiny crack at a window corner, where the stress ran 2 to 3 times higher than the designers had calculated. The plane was strong enough to survive 2.5 times cabin pressure once, yet fatigue cracked it at one times pressure after barely a thousand flights. Press play and watch a crack grow with each cycle.</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-p="failure"><svg><use href="#i-plane"/></svg>The Failure</button>
+    <button class="tab" data-p="fatigue"><svg><use href="#i-cycle"/></svg>The Fatigue</button>
+    <button class="tab" data-p="numbers"><svg><use href="#i-gauge"/></svg>The Numbers</button>
+    <button class="tab" data-p="myth"><svg><use href="#i-grid"/></svg>Myth vs Data</button>
+    <button class="tab" data-p="changed"><svg><use href="#i-shield"/></svg>What Changed</button>
+  </nav>
+
+  <!-- FAILURE -->
+  <div class="panel show" id="failure">
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Lives lost in 1954</div><div class="val">56</div><div class="delta">across two in-flight break-ups</div></div>
+      <div class="kpi"><div class="lbl">Cabin pressure</div><div class="val">8.25 psi</div><div class="delta">twice that of earlier airliners</div></div>
+      <div class="kpi"><div class="lbl">Claimed fatigue life</div><div class="val">16,000</div><div class="delta">cycles, from a flawed test</div></div>
+      <div class="kpi"><div class="lbl">Real failure</div><div class="val">1,290</div><div class="delta">cycles, G-ALYP at Elba</div></div>
+    </div>
+    <div class="card full">
+      <h3><svg><use href="#i-plane"/></svg>A Fatigue Crack, Cycle by Cycle</h3>
+      <div class="note">A fuselage skin with a near-square cabin window. Each pressurisation stretches the skin, and a fatigue crack grows from the sharp top corner, where the stress concentrates. Watch the cycle counter climb and the crack creep, then run away and burst the cabin. At the end, a square corner is set against a rounded one: rounding it nearly halves the peak stress.</div>
+      <div class="stage">
+        <video src="Comet_Metal_Fatigue.mp4" autoplay loop muted playsinline
+          style="width:100%;max-width:560px;display:block;margin:0 auto;border-radius:10px"
+          aria-label="Rendered animation: a fatigue crack grows from the corner of a square cabin window with each pressurisation cycle, then the cabin bursts, then a square window corner is compared with a rounded one"></video>
+      </div>
+      <div class="controls">
+        <span class="status">Rendered with Remotion. One window, one crack, 1,290 cycles to catastrophe.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FATIGUE -->
+  <div class="panel" id="fatigue">
+    <div class="card full" style="margin-bottom:20px">
+      <h3><svg><use href="#i-cycle"/></svg>Why Metal Dies of a Thousand Small Loads</h3>
+      <div class="note">Metal fatigue is failure under loads far below the breaking strength, repeated many times. The S-N curve shows it: the higher the stress in each cycle, the fewer cycles a metal survives. The Comet's window corners saw a local stress around 266 MPa, which sits in the short-life part of the curve, so the structure was always going to crack within a few thousand pressurisations. Representative aluminium-alloy curve.</div>
+      <div class="chartbox"><canvas id="snChart"></canvas></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>A Sharp Corner Concentrates Stress</h3>
+        <div class="note">A square cut-out with tight corners concentrates stress. The stress-concentration factor Kt is how many times higher the local stress is than the smooth-skin stress. A near-square corner gives roughly 2.8; rounding it into an oval brings it down toward 1.5. That single change is most of the fix.</div>
+        <div class="chartbox"><canvas id="ktChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>The Test That Lied</h3>
+        <div class="myth">
+          <div class="mcard bad"><h4>The flawed test</h4><p>De Havilland fatigue-tested a cabin to 16,000 cycles with no failure. But that same fuselage had first been pressure-proofed to 2P. That overload cold-worked the metal at the window corners, leaving beneficial residual stress and faking a long life.</p></div>
+          <div class="mcard good"><h4>The real life</h4><p>Production aircraft were never cold-worked that way. G-ALYP failed at 1,290 cycles, and a fresh test fuselage in the water tank burst at about 3,057. The true fatigue life was roughly a tenth of the test's promise.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NUMBERS -->
+  <div class="panel" id="numbers">
+    <div class="grid">
+      <div class="card">
+        <h3><svg><use href="#i-gauge"/></svg>Claimed Life vs Reality (pressurisation cycles)</h3>
+        <div class="note">The gap that killed people. The pre-crash test promised 16,000 cycles. The water-tank fuselage failed at about 3,057, and the aircraft that crashed near Elba had flown only 1,290.</div>
+        <div class="chartbox"><canvas id="lifeChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Statically Strong, Yet It Failed</h3>
+        <div class="note">The cabin was designed to take 2.5 times operating pressure and was proof-tested to 2 times, with no static failure. It still cracked at 1 times pressure, because the killer was not a single overload, it was cycles.</div>
+        <div class="chartbox"><canvas id="pressChart"></canvas></div>
+      </div>
+      <div class="card full">
+        <h3>The Stress Hiding in the Corner</h3>
+        <div class="note">Away from the windows, the skin stress was modest. At the sharp window corner, the stress concentration multiplied it to a level that ate into the metal's fatigue strength every flight. Nominal hoop stress is an engineering estimate; the corner value uses Kt around 2.8.</div>
+        <div class="chartbox" style="height:240px"><canvas id="stressChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MYTH -->
+  <div class="panel" id="myth">
+    <div class="grid">
+      <div class="card">
+        <h3><svg><use href="#i-grid"/></svg>"Square Windows Killed the Comet"</h3>
+        <div class="myth">
+          <div class="mcard bad"><h4>The myth</h4><p>The cabin windows were square, square is bad, end of story. A neat shape to blame.</p></div>
+          <div class="mcard good"><h4>The reality</h4><p>The square corners were real stress raisers, but the failure was metal fatigue: cracks grew cycle by cycle and started at corners and at punched rivet holes alike. The shape was a contributor, not the whole cause.</p></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>"The Plane Was Too Weak"</h3>
+        <div class="myth">
+          <div class="mcard bad"><h4>The myth</h4><p>The structure must have been under-built to fail so fast.</p></div>
+          <div class="mcard good"><h4>The reality</h4><p>It was statically strong, designed to 2.5P and proof-tested to 2P. The weakness was invisible: fatigue under repeated 1P pressurisation, a failure mode the test had hidden by cold-working the specimen.</p></div>
+        </div>
+      </div>
+      <div class="card full">
+        <h3>The Honest Verdict</h3>
+        <div class="infobox" style="margin-bottom:0">
+          De Havilland was not reckless. The Comet was a genuine leap, the first jet airliner, flying higher and faster than anything before it, which is exactly why its cabin pressure was double the norm and its fatigue loads were new territory. The science of <strong>fatigue and stress concentration in pressurised structures was young</strong>, and the company's own fatigue test, the thing meant to catch this, was <strong>invalidated by an earlier proof-pressure test that cold-worked the metal</strong>. So the corners, the rivets, the high cabin pressure and the misleading test all stacked up. The lesson is not "square windows are bad". It is that a structure can pass every static test and still die of fatigue, and that a test is only as honest as the specimen you run it on.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHANGED -->
+  <div class="panel" id="changed">
+    <div class="card full" style="margin-bottom:20px">
+      <h3><svg><use href="#i-shield"/></svg>From First Flight to Grounding</h3>
+      <div class="note">Six years from the world's first jet airliner to a grounded fleet, and the investigation that rewrote how aircraft are designed and certified.</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+    <div class="card full">
+      <h3>What It Changed</h3>
+      <div class="infobox" style="margin-bottom:0">
+        The Comet inquiry is one of the founding moments of modern structural engineering. It put <strong>full-scale fatigue testing</strong> at the centre of aircraft certification, and tank-testing a whole airframe over its life became standard. It forced the move to <strong>fail-safe and later damage-tolerant design</strong>, structures that can carry load with a crack already present, with crack-stoppers to halt a tear. Sharp cut-outs gave way to <strong>generously rounded, oval windows</strong>, and punched rivet holes to drilled ones. The redesigned <strong>Comet 4</strong> flew safely in 1958, but Boeing's 707 and Douglas's DC-8 had taken the market. Britain invented the jet airliner and lost it, and every pressurised aircraft since has been built on what the Comet taught about fatigue.
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Sources: Court of Inquiry into the Comet accidents (Cohen report, 1955) and the Royal Aircraft Establishment Farnborough investigation, via the RAF Museum and the Cometra archive · FAA Lessons Learned (G-ALYP, G-ALYY) · Aerossurance, "Common Comet Misconceptions" (the cold-worked fatigue test) · failure-analysis literature on the Comet I.<br>
+    The S-N and stress-concentration curves are representative engineering shapes; the hoop-stress values are approximate estimates, and the cycle counts and pressures are from the inquiry and RAE tests. Engineering Failures, Decoded, No. 03 · Built by Ibtisam Ahmed Khan · June 2026 · linkedin.com/in/ibtisam-ahmed-khan
+  </footer>
+</div>
+
+<script>
+Chart.defaults.color='#92a0b8';
+Chart.defaults.borderColor='rgba(146,160,184,.14)';
+Chart.defaults.font.family="'Fira Sans',system-ui,sans-serif";
+Chart.defaults.plugins.tooltip.backgroundColor='#161f30';
+Chart.defaults.plugins.tooltip.padding=12;
+Chart.defaults.plugins.tooltip.cornerRadius=10;
+Chart.defaults.plugins.tooltip.titleFont={family:"'Fira Code',monospace"};
+const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+Chart.defaults.animation=reduce?false:{duration:900,easing:'easeOutQuart'};
+const C={accent:'#f5a623',danger:'#ff5a52',blueprint:'#4cc2d6',steel:'#8a97ad',green:'#3ee0a4',mute:'#2c3a52'};
+
+/* ---------- S-N fatigue curve ---------- */
+const SN_N=[1000,3000,10000,30000,100000,300000,1000000];
+const SN_S=[320,270,220,180,150,130,115];
+new Chart(snChart,{type:'line',
+ data:{labels:SN_N,datasets:[
+  {label:'Stress amplitude a metal survives',data:SN_S,borderColor:C.blueprint,backgroundColor:'rgba(76,194,214,.10)',fill:true,tension:.3,borderWidth:3,pointRadius:3,pointBackgroundColor:C.blueprint},
+  {label:"Comet window-corner stress (~266 MPa)",data:SN_N.map(()=>266),borderColor:C.danger,borderDash:[7,5],borderWidth:2,pointRadius:0,fill:false}]},
+ options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+  plugins:{legend:{labels:{usePointStyle:true,pointStyle:'line',padding:14}},
+   tooltip:{callbacks:{title:c=>`${Number(c[0].label).toLocaleString()} cycles`,label:c=>` ${c.dataset.label}: ${c.raw} MPa`}}},
+  scales:{y:{title:{display:true,text:'Cyclic stress amplitude (MPa)'},min:80,max:340},
+   x:{type:'logarithmic',title:{display:true,text:'Cycles to failure (log scale)  ·  higher stress = fewer cycles'},grid:{display:false},
+     ticks:{callback:v=>([1000,10000,100000,1000000].includes(v)?Number(v).toLocaleString():'')}}}}});
+
+/* ---------- Kt vs corner radius ---------- */
+const KT_R=[0.02,0.05,0.10,0.20,0.30];
+const KT=[2.8,2.3,1.9,1.6,1.5];
+new Chart(ktChart,{type:'line',
+ data:{labels:KT_R,datasets:[{data:KT,borderColor:C.accent,backgroundColor:'rgba(245,166,35,.10)',fill:true,tension:.3,borderWidth:3,
+   pointRadius:KT_R.map((r)=>r===0.02||r===0.30?8:4),
+   pointBackgroundColor:KT_R.map((r)=>r===0.02?C.danger:r===0.30?C.blueprint:C.accent)}]},
+ options:{responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{callbacks:{title:c=>`corner radius ratio ${c[0].label}`,label:c=>` stress concentration Kt = ${c.raw}`}}},
+  scales:{y:{title:{display:true,text:'Stress concentration factor, Kt'},min:1,suggestedMax:3},
+   x:{title:{display:true,text:'Corner radius / window size  ·  red = Comet square, cyan = the oval fix'},grid:{display:false}}}}});
+
+/* ---------- claimed life vs reality ---------- */
+const LIFE=[['de Havilland test claim',16000,C.accent],['RAE water-tank test',3057,C.steel],['G-ALYP in service',1290,C.danger]];
+new Chart(lifeChart,{type:'bar',
+ data:{labels:LIFE.map(d=>d[0]),datasets:[{data:LIFE.map(d=>d[1]),backgroundColor:LIFE.map(d=>d[2]),borderRadius:8,maxBarThickness:46}]},
+ options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw.toLocaleString()} pressurisation cycles`}}},
+  scales:{x:{title:{display:true,text:'Pressurisation cycles to failure'},beginAtZero:true},
+   y:{grid:{display:false},ticks:{font:{size:12,weight:'600'},color:'#eef3fa'}}}}});
+
+/* ---------- pressure margins ---------- */
+const PRESS=[['Operating (1P)',8.25,C.blueprint],['Proof tested (2P)',16.5,C.steel],['Design ultimate (2.5P)',20.6,C.green]];
+new Chart(pressChart,{type:'bar',
+ data:{labels:PRESS.map(d=>d[0]),datasets:[{data:PRESS.map(d=>d[1]),backgroundColor:PRESS.map(d=>d[2]),borderRadius:8,maxBarThickness:60}]},
+ options:{responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw} psi cabin differential`}}},
+  scales:{y:{title:{display:true,text:'Cabin pressure differential (psi)'},beginAtZero:true},
+   x:{grid:{display:false},ticks:{font:{size:12,weight:'600'},color:'#eef3fa'}}}}});
+
+/* ---------- hoop stress ---------- */
+const STR=[['Nominal skin (hoop)',95,C.blueprint],['Local at square corner',266,C.danger]];
+new Chart(stressChart,{type:'bar',
+ data:{labels:STR.map(d=>d[0]),datasets:[{data:STR.map(d=>d[1]),backgroundColor:STR.map(d=>d[2]),borderRadius:8,maxBarThickness:54}]},
+ options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` about ${c.raw} MPa`}}},
+  scales:{x:{title:{display:true,text:'Stress at 1P cabin pressure (MPa, approx)'},beginAtZero:true},
+   y:{grid:{display:false},ticks:{font:{size:12,weight:'600'},color:'#eef3fa'}}}}});
+
+/* timeline */
+const TL=[
+ ['1949-07-27','Prototype Comet makes its first flight. Britain leads the world into the jet age.',0],
+ ['1952-05-02','The Comet enters service with BOAC, the world\'s first commercial jet airliner.',0],
+ ['1953-05-02','G-ALYV breaks up in a storm near Calcutta. Blamed on overload in severe weather, a different cause.',0],
+ ['1954-01-10','G-ALYP breaks up climbing through 27,000 ft near Elba. 35 lost. Fatigue, though not yet proven.',1],
+ ['1954-04-08','G-ALYY breaks up near Naples. 21 lost. The fleet is grounded and the certificate withdrawn.',1],
+ ['1954','RAE Farnborough cycles a whole fuselage in a water tank. It bursts at a window corner. Fatigue confirmed.',1],
+ ['1955','The Court of Inquiry names metal fatigue at a window corner, driven by stress concentration.',0],
+ ['1958-10-04','The redesigned Comet 4, with oval windows, enters service. The 707 and DC-8 have taken the market.',0]];
+document.getElementById('timeline').innerHTML=TL.map(r=>`<div class="tl${r[2]?' fail':''}"><div class="when">${r[0]}</div><div class="ev">${r[1]}</div></div>`).join('');
+
+/* tabs */
+const tabs=document.querySelectorAll('.tab');
+tabs.forEach(t=>t.addEventListener('click',()=>{
+ tabs.forEach(x=>{x.classList.remove('active');x.setAttribute('aria-selected','false')});
+ document.querySelectorAll('.panel').forEach(x=>x.classList.remove('show'));
+ t.classList.add('active');t.setAttribute('aria-selected','true');
+ document.getElementById(t.dataset.p).classList.add('show');
+ if(history.replaceState)history.replaceState(null,'','#'+t.dataset.p);
+}));
+const h=location.hash.replace('#','');
+if(h){const t=document.querySelector(`.tab[data-p="${h}"]`);if(t)t.click();}
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+location,stress_MPa,note
+Nominal skin (hoop),95,Smooth skin away from cut-outs
+Local at square corner,266,"Sharp corner, Kt ~ 2.8"

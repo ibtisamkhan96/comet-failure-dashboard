@@ -1,0 +1,4 @@
+flight,registration,date,location,altitude_ft,fatalities,cause
+BOAC 783,G-ALYV,1953-05-02,near Calcutta,10000,43,"Storm overload (context, different cause)"
+BOAC 781,G-ALYP,1954-01-10,near Elba,27000,35,"Metal fatigue, explosive decompression"
+SAA 201,G-ALYY,1954-04-08,near Naples,35000,21,"Metal fatigue, explosive decompression"
